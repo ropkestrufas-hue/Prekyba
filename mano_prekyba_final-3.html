@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mano Prekyba</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@700;800&display=swap');
+:root{--bg:#06101f;--bg2:#091628;--bg3:#0d1e35;--bg4:#122440;--border:rgba(59,130,246,0.2);--border2:rgba(59,130,246,0.1);--green:#00d4a0;--red:#f43f5e;--yellow:#f59e0b;--blue:#3b82f6;--blue-bright:#60a5fa;--blue-dim:rgba(59,130,246,0.15);--purple:#a78bfa;--orange:#fb923c;--text:#d8eaff;--muted:#3d5a80;--r:10px;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,0.06) 0%,transparent 60%);pointer-events:none;z-index:0;}
+
+/* UPLOAD */
+#uploadScreen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;text-align:center;background:radial-gradient(ellipse at 50% 20%,rgba(59,130,246,0.18) 0%,rgba(6,16,31,0) 65%);}
+.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);box-shadow:0 0 24px rgba(59,130,246,0.4);display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 20px;}
+.up-title{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;letter-spacing:-.03em;color:#fff;margin-bottom:8px;}
+.up-sub{font-size:.72rem;color:var(--muted);line-height:1.6;margin-bottom:36px;max-width:280px;}
+.up-zone{width:100%;max-width:340px;background:var(--bg2);border:1px solid rgba(59,130,246,0.35);border-radius:var(--r);padding:36px 24px;cursor:pointer;margin-bottom:20px;}
+.up-zone:active{border-color:var(--blue);background:rgba(59,130,246,0.06);}
+.up-icon{font-size:2.5rem;margin-bottom:12px;}
+.up-cta{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--blue-bright);margin-bottom:6px;}
+.up-hint{font-size:.65rem;color:var(--muted);}
+#fileInput{display:none;}
+.demo-btn{background:transparent;border:1px solid var(--border);border-radius:30px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.68rem;padding:10px 24px;cursor:pointer;}
+.how-to{margin-top:40px;text-align:left;width:100%;max-width:340px;}
+.how-title{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;}
+.how-step{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start;}
+.step-num{width:22px;height:22px;border-radius:50%;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:var(--blue-bright);font-size:.6rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.step-text{font-size:.68rem;color:var(--muted);line-height:1.5;}
+.step-text b{color:var(--text);}
+
+/* PAGES */
+.page{display:none;}
+.page.on{display:block;}
+
+/* TOP BAR */
+.top-bar{position:sticky;top:0;z-index:100;background:rgba(6,16,31,0.96);border-bottom:1px solid rgba(59,130,246,0.2);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:10px;}
+.top-back{background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:20px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:6px 12px;cursor:pointer;flex-shrink:0;}
+.top-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.top-meta{font-size:.58rem;color:var(--muted);}
+.change-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.58rem;padding:6px 10px;cursor:pointer;flex-shrink:0;}
+
+/* SCROLL BODY */
+.scroll-body{padding:14px 14px 50px;}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px;}
+.stats-grid.col3{grid-template-columns:1fr 1fr 1fr;}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px 12px;position:relative;overflow:hidden;}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--r) var(--r) 0 0;}
+.stat.g::after{background:var(--green)}.stat.r::after{background:var(--red)}.stat.y::after{background:var(--yellow)}.stat.b::after{background:var(--blue)}.stat.p::after{background:var(--purple)}.stat.o::after{background:var(--orange)}.stat.w::after{background:#fff;}
+.s-label{font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;}
+.s-val{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;line-height:1;}
+.s-val.g{color:var(--green)}.s-val.r{color:var(--red)}.s-val.y{color:var(--yellow)}.s-val.b{color:var(--blue)}.s-val.p{color:var(--purple)}.s-val.o{color:var(--orange)}.s-val.w{color:#fff;}
+.s-sub{font-size:.57rem;color:var(--muted);margin-top:4px;}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:15px 13px;margin-bottom:12px;}
+.card-hdr{font-size:.6rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;display:flex;align-items:center;gap:6px;padding-left:8px;border-left:2px solid var(--blue);}
+canvas{width:100%!important;}
+
+/* TABS */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:13px;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex-shrink:0;font-size:.6rem;padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:'JetBrains Mono',monospace;}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 14px rgba(59,130,246,0.4);}
+.panel{display:none;}.panel.on{display:block;}
+
+/* MONTHLY */
+.m-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);}
+.m-row:last-child{border-bottom:none;}
+.m-name{font-size:.63rem;color:var(--muted);width:48px;flex-shrink:0;}
+.m-track{flex:1;height:7px;background:rgba(59,130,246,0.07);border-radius:4px;overflow:hidden;position:relative;}
+.m-fill{height:100%;border-radius:4px;position:absolute;}
+.m-val{font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;width:58px;text-align:right;flex-shrink:0;}
+
+/* INFO ROWS */
+.i-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:.66rem;}
+.i-row:last-child{border-bottom:none;}
+.i-key{color:var(--muted);}
+
+/* PROGRESS */
+.prog{margin-bottom:13px;}
+.prog-hdr{display:flex;justify-content:space-between;margin-bottom:6px;}
+.prog-label{font-size:.64rem;color:var(--muted);}
+.prog-val{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;}
+.prog-track{height:6px;background:rgba(59,130,246,0.08);border-radius:4px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:4px;}
+
+/* WIN/LOSS */
+.wl{display:flex;gap:10px;margin-bottom:13px;}
+.wl-box{flex:1;background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.12);border-radius:10px;padding:13px;text-align:center;}
+.wl-n{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;}
+.wl-l{font-size:.58rem;color:var(--muted);margin-top:3px;}
+
+/* PAIRS TABLE */
+.pair-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:9px;cursor:pointer;transition:background .15s;}
+.pair-card:active{background:var(--bg3);}
+.pair-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.pair-name{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;color:#fff;}
+.pair-profit{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;}
+.pair-row{display:flex;justify-content:space-between;font-size:.62rem;color:var(--muted);margin-bottom:4px;}
+.pair-wr-bar{height:4px;background:rgba(59,130,246,0.1);border-radius:2px;overflow:hidden;margin-top:8px;}
+.pair-wr-fill{height:100%;border-radius:2px;}
+.pair-arrow{font-size:.8rem;color:var(--muted);margin-left:8px;}
+
+/* SECTION TITLE */
+.sec-title{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin:16px 0 8px;padding-left:2px;}
+
+/* STREAK / HEAT BADGES */
+.badge-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
+.badge{padding:6px 12px;border-radius:20px;font-size:.62rem;border:1px solid;}
+
+/* DAY HEATMAP */
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px;}
+.day-cell{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.5rem;color:var(--muted);}
+.day-label{font-size:.55rem;color:var(--muted);text-align:center;}
+
+/* HOUR CHART wrapper */
+.hour-wrap{overflow-x:auto;padding-bottom:4px;}
+
+/* DETAIL PAGE pair header */
+.pair-hero{background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(59,130,246,0.03));border:1px solid rgba(59,130,246,0.25);border-radius:var(--r);padding:18px 16px;margin-bottom:12px;text-align:center;}
+.ph-sym{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:#fff;margin-bottom:4px;}
+.ph-profit{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:2px;}
+.ph-sub{font-size:.65rem;color:var(--muted);}
+
+
+/* ── NEWS ─────────────────────────────────────────── */
+.news-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);margin-bottom:11px;overflow:hidden;cursor:pointer;transition:border-color .15s;}
+.news-card:active{border-color:var(--blue);}
+.news-img{width:100%;height:160px;object-fit:cover;display:block;background:var(--bg4);}
+.news-no-img{width:100%;height:100px;background:linear-gradient(135deg,var(--bg3),var(--bg4));display:flex;align-items:center;justify-content:center;font-size:2.8rem;}
+.news-body{padding:12px 12px 10px;}
+.news-source-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.news-source{font-size:.53rem;color:var(--blue-bright);text-transform:uppercase;letter-spacing:.09em;font-weight:500;}
+.news-date{font-size:.53rem;color:var(--muted);}
+.news-title{font-size:.78rem;color:var(--text);line-height:1.45;margin-bottom:5px;font-weight:500;}
+.news-desc{font-size:.64rem;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.n-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:36px 20px;color:var(--muted);font-size:.68rem;}
+.n-spin{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;}
+.n-error{background:rgba(244,63,94,0.07);border:1px solid rgba(244,63,94,0.18);border-radius:var(--r);padding:18px;text-align:center;font-size:.68rem;color:var(--red);line-height:1.6;}
+.n-empty{text-align:center;padding:30px;font-size:.68rem;color:var(--muted);}
+/* RATES STRIP */
+#ratesStrip{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.rate-chip{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:9px 8px;text-align:center;transition:border-color .15s;}
+.rate-chip:active{border-color:var(--blue);}
+.rate-pair{font-size:.52rem;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;white-space:nowrap;}
+.rate-val{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;color:var(--text);}
+.rate-chg{font-size:.52rem;margin-top:3px;font-weight:500;}
+.rate-chip.pos{border-color:rgba(0,212,160,0.2);background:rgba(0,212,160,0.05);}
+.rate-chip.neg{border-color:rgba(244,63,94,0.15);background:rgba(244,63,94,0.04);}
+.news-refresh-bar{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px solid var(--border2);}
+.news-ts{font-size:.55rem;color:var(--muted);}
+.news-refresh-btn{background:var(--blue-dim);border:1px solid var(--border);border-radius:7px;color:var(--blue-bright);font-family:'JetBrains Mono',monospace;font-size:.58rem;padding:6px 14px;cursor:pointer;}
+
+/* SPINNER */
+#spinner{display:none;position:fixed;inset:0;background:rgba(6,16,31,0.9);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+#spinner.on{display:flex;}
+.spin{width:36px;height:36px;border:3px solid rgba(59,130,246,0.15);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-txt{font-size:.72rem;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- SPINNER -->
+<div id="spinner"><div class="spin"></div><div class="spin-txt">Analizuojama...</div></div>
+
+<!-- UPLOAD -->
+<div id="uploadScreen">
+  <div class="logo">📊</div>
+  <div class="up-title">Mano Prekyba</div>
+  <div class="up-sub">Įkelkite brokerio CSV ataskaitą ir gaukite išsamią statistiką apie kiekvieną valiutų porą</div>
+  <div class="up-zone" onclick="document.getElementById('fileInput').click()">
+    <div class="up-icon">📂</div>
+    <div class="up-cta">Pasirinkite CSV failą</div>
+    <div class="up-hint">MT4 / MT5 statement eksportas</div>
+  </div>
+  <input type="file" id="fileInput" accept=".csv,.txt" onchange="handleFile(this)">
+  <button class="demo-btn" onclick="loadDemo()">Peržiūrėti su demo duomenimis →</button>
+  <div class="how-to">
+    <div class="how-title">Kaip naudoti</div>
+    <div class="how-step"><div class="step-num">1</div><div class="step-text">Atidarykite šį failą <b>Chrome / Safari</b> naršyklėje</div></div>
+    <div class="how-step"><div class="step-num">2</div><div class="step-text">Eksportuokite <b>Statement CSV</b> iš brokerio platformos</div></div>
+    <div class="how-step"><div class="step-num">3</div><div class="step-text">Spauskite mygtuką ir pasirinkite failą</div></div>
+    <div class="how-step"><div class="step-num">4</div><div class="step-text">Spauskite ant bet kurios poros — pamatysite <b>detalią statistiką</b></div></div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD PAGE -->
+<div class="page" id="pageMain">
+  <div class="top-bar">
+    <div style="flex:1">
+      <div class="top-title">Mano Prekyba</div>
+      <div class="top-meta" id="metaLine">—</div>
+    </div>
+    <button class="change-btn" onclick="resetToUpload()">⬆ Keisti</button>
+  </div>
+  <div class="scroll-body">
+
+    <!-- NAV PILLS -->
+    <div class="tabs" style="margin-bottom:16px;">
+      <button class="tab on" onclick="navTo('sec-overview')">📊 Apžvalga</button>
+      <button class="tab" onclick="navTo('sec-charts')">📈 Grafikai</button>
+      <button class="tab" onclick="navTo('sec-time')">🕐 Laikas</button>
+      <button class="tab" onclick="navTo('sec-pairs')">💱 Poros</button>
+      <button class="tab" onclick="navTo('sec-risk')">⚠️ Rizika</button>
+      <button class="tab" onclick="navTo('sec-news')">📰 Naujienos</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="sec-overview">
+      <div class="stats-grid" id="statsGrid1"></div>
+      <div class="stats-grid" id="statsGrid2"></div>
+      <div class="card">
+        <div class="card-hdr">Laimėjimai vs Pralaimėjimai</div>
+        <div class="wl" id="wlBoxes"></div>
+        <canvas id="pieChart" height="150"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-hdr">Tikslumas</div>
+        <div class="prog"><div class="prog-hdr"><span class="prog-label">Įėjimo tikslumas</span><span class="prog-val" id="entryAcc" style="color:var(--blue)">—</span></div><div class="prog-track"><div class="prog-fill" id="entryBar" style="background:var(--blue)"></div></div></div>
+        <div class="prog"><div class="prog-hdr"><span class="prog-label">Išėjimo tikslumas</span><span class="prog-val" id="exitAcc" style="color:var(--red)">—</span></div><div class="prog-track"><div class="prog-fill" id="exitBar" style="background:var(--red)"></div></div></div>
+      </div>
+      <div class="card"><div class="card-hdr">Finansinė santrauka</div><div id="detailRows"></div></div>
+    </div>
+
+    <!-- CHARTS -->
+    <div id="sec-charts" style="display:none;">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab on" onclick="switchTab('equity',this,'chartTabs')">📈 Kapitalas</button>
+          <button class="tab" onclick="switchTab('monthly',this,'chartTabs')">📅 Mėnesiai</button>
+          <button class="tab" onclick="switchTab('symbols',this,'chartTabs')">💱 Poros P&L</button>
+          <button class="tab" onclick="switchTab('winrate',this,'chartTabs')">🎯 Win Rate</button>
+          <button class="tab" onclick="switchTab('drawdown',this,'chartTabs')">📉 Drawdown</button>
+        </div>
+        <div class="panel on" id="p-equity" data-group="chartTabs"><div class="card-hdr">Kumuliatyvus kapitalas</div><canvas id="equityChart" height="200"></canvas></div>
+        <div class="panel" id="p-monthly" data-group="chartTabs"><div class="card-hdr">Mėnesiniai rezultatai</div><div id="monthBars"></div></div>
+        <div class="panel" id="p-symbols" data-group="chartTabs"><div class="card-hdr">Pelnas pagal porą</div><canvas id="symChart" height="320"></canvas></div>
+        <div class="panel" id="p-winrate" data-group="chartTabs"><div class="card-hdr">Win Rate pagal porą</div><canvas id="wrChart" height="320"></canvas></div>
+        <div class="panel" id="p-drawdown" data-group="chartTabs"><div class="card-hdr">Drawdown kreivė</div><canvas id="ddChart" height="200"></canvas></div>
+      </div>
+    </div>
+
+    <!-- TIME ANALYSIS -->
+    <div id="sec-time" style="display:none;">
+      <div class="card"><div class="card-hdr">Pelnas pagal savaitės dieną</div><canvas id="dowChart" height="180"></canvas></div>
+      <div class="card"><div class="card-hdr">Pelnas pagal valandą (UTC)</div><div class="hour-wrap"><canvas id="hourChart" height="160" style="min-width:500px"></canvas></div></div>
+      <div class="card"><div class="card-hdr">Sandoriai pagal dieną</div><canvas id="dowCountChart" height="160"></canvas></div>
+      <div class="card"><div class="card-hdr">Mėnesinė statistika</div><div id="monthTable"></div></div>
+    </div>
+
+    <!-- PAIRS LIST -->
+    <div id="sec-pairs" style="display:none;">
+      <div class="tabs">
+        <button class="tab on" onclick="sortPairs('profit',this)">💰 Pelnas</button>
+        <button class="tab" onclick="sortPairs('wr',this)">🎯 Win Rate</button>
+        <button class="tab" onclick="sortPairs('count',this)">🔢 Kiekis</button>
+        <button class="tab" onclick="sortPairs('avg',this)">📊 Vid. P&L</button>
+      </div>
+      <div id="pairsList"></div>
+    </div>
+
+    <!-- RISK -->
+    <div id="sec-risk" style="display:none;">
+      <div class="stats-grid" id="riskStats"></div>
+      <div class="card"><div class="card-hdr">Serijos (streak)</div><div id="streakInfo"></div></div>
+      <div class="card"><div class="card-hdr">Pelno pasiskirstymas</div><canvas id="distChart" height="180"></canvas></div>
+      <div class="card"><div class="card-hdr">Sandorių trukmė vs P&L</div><canvas id="durationChart" height="200"></canvas></div>
+      <div class="card"><div class="card-hdr">Buy vs Sell</div><canvas id="bsChart" height="160"></canvas></div>
+    </div>
+
+    <!-- ═══ NEWS SECTION ═══ -->
+    <div id="sec-news" style="display:none;">
+
+      <!-- Valiutų kursai -->
+      <div class="card" id="ratesCard">
+        <div class="card-hdr" style="justify-content:space-between;">
+          <span>Valiutų kursai (live)</span>
+          <span id="ratesTs" style="font-size:.52rem;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0"></span>
+        </div>
+        <!-- Group tabs -->
+        <div class="tabs" id="ratesTabs" style="margin-bottom:10px;">
+          <button class="tab on" onclick="showRateGroup('major',this)">Major</button>
+          <button class="tab" onclick="showRateGroup('minor_eur',this)">EUR Cross</button>
+          <button class="tab" onclick="showRateGroup('minor_gbp',this)">GBP Cross</button>
+          <button class="tab" onclick="showRateGroup('minor_aud',this)">AUD/NZD</button>
+          <button class="tab" onclick="showRateGroup('exotic',this)">Exotic</button>
+        </div>
+        <div id="ratesStrip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+          <span style="font-size:.63rem;color:var(--muted);grid-column:span 3">Kraunama...</span>
+        </div>
+      </div>
+
+      <!-- Naujienos -->
+      <div class="card">
+        <div class="card-hdr">Pasaulio naujienos</div>
+        <div id="newsContainer">
+          <div class="n-loading"><div class="n-spin"></div>Kraunamos naujienos...</div>
+        </div>
+        <div class="news-refresh-bar">
+          <span class="news-ts" id="newsTs">—</span>
+          <button class="news-refresh-btn" onclick="loadNewsSection()">↻ Atnaujinti</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- PAIR DETAIL PAGE -->
+<div class="page" id="pagePair">
+  <div class="top-bar">
+    <button class="top-back" onclick="goBack()">← Atgal</button>
+    <div style="flex:1"><div class="top-title" id="pairPageTitle">—</div></div>
+  </div>
+  <div class="scroll-body" id="pairPageBody"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+let charts = {}, allTrades = [], symStats = {}, currentSort = 'profit';
+
+// ═══════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo(0, 0);
+}
+
+function navTo(secId) {
+  document.querySelectorAll('#pageMain .scroll-body > [id^="sec-"]').forEach(s => s.style.display = 'none');
+  document.getElementById(secId).style.display = 'block';
+  document.querySelectorAll('.tabs .tab').forEach(t => {
+    if (t.getAttribute('onclick') && t.getAttribute('onclick').includes(secId)) t.classList.add('on');
+    else if (t.getAttribute('onclick') && t.getAttribute('onclick').includes('sec-')) t.classList.remove('on');
+  });
+  window.scrollTo(0, 0);
+  // Load news on first visit
+  if (secId === 'sec-news' && !newsLoaded) loadNewsSection();
+}
+
+function goBack() { showPage('pageMain'); }
+
+function resetToUpload() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.getElementById('uploadScreen').style.display = 'flex';
+  document.getElementById('fileInput').value = '';
+  Object.values(charts).forEach(c => c && c.destroy && c.destroy());
+  charts = {};
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════════════════════
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { showSpinner(); setTimeout(() => parseAndRender(e.target.result), 50); };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function showSpinner() { document.getElementById('spinner').classList.add('on'); }
+function hideSpinner() { document.getElementById('spinner').classList.remove('on'); }
+
+// ═══════════════════════════════════════════════════════════════════
+// CSV PARSING
+// ═══════════════════════════════════════════════════════════════════
+function parseAndRender(text) {
+  try {
+    const sections = text.split(/\r?\n\r?\n/);
+    const lines = sections[0].split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) throw new Error('Failas tuščias arba netinkamas');
+    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+    const trades = [];
+    for (let i = 1; i < lines.length; i++) {
+      const row = splitCSV(lines[i]);
+      const o = {};
+      headers.forEach((h, idx) => o[h] = (row[idx] || '').replace(/^"|"$/g, '').trim());
+      if (!['Buy','Sell'].includes(o['Action'])) continue;
+      if (!o['Symbol'] || !o['Close Date'] || !o['Profit']) continue;
+      const profit = parseFloat(o['Profit']);
+      if (isNaN(profit)) continue;
+      let dt;
+      try { dt = parseDate(o['Close Date']); } catch { continue; }
+      let openDt;
+      try { openDt = parseDate(o['Open Date']); } catch { openDt = dt; }
+      const durationMs = dt - openDt;
+      trades.push({
+        symbol: o['Symbol'], action: o['Action'], profit,
+        pips: parseFloat(o['Pips'] || 0),
+        gain: parseFloat(o['Gain'] || 0),
+        entryAcc: parseFloat(o['Entry Accuracy(%)'] || 0),
+        exitAcc: parseFloat(o['Exit Accuracy(%)'] || 0),
+        swap: parseFloat(o['Swap'] || 0),
+        comm: parseFloat(o['Commission'] || 0),
+        lots: parseFloat(o['Units/Lots'] || 0.01),
+        maxPips: parseFloat(o['Max(pips)'] || 0),
+        minPips: parseFloat(o['Min(pips)'] || 0),
+        dt, openDt, durationMs
+      });
+    }
+    if (trades.length === 0) throw new Error('Nerasta tinkamų sandorių');
+    trades.sort((a, b) => a.dt - b.dt);
+    allTrades = trades;
+    buildSymStats(trades);
+    renderMain(trades);
+    hideSpinner();
+    document.getElementById('uploadScreen').style.display = 'none';
+    showPage('pageMain');
+    navTo('sec-overview');
+  } catch (err) {
+    hideSpinner();
+    alert('Klaida: ' + err.message);
+  }
+}
+
+function splitCSV(row) {
+  const res = []; let cur = '', inQ = false;
+  for (let i = 0; i < row.length; i++) {
+    if (row[i] === '"') inQ = !inQ;
+    else if (row[i] === ',' && !inQ) { res.push(cur); cur = ''; }
+    else cur += row[i];
+  }
+  res.push(cur); return res;
+}
+
+function parseDate(s) {
+  s = s.trim(); let m;
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{2}):(\d{2})/)))
+    return new Date(+m[3], +m[1]-1, +m[2], +m[4], +m[5]);
+  if ((m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/)))
+    return new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5]);
+  throw new Error('Data: ' + s);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SYMBOL STATS
+// ═══════════════════════════════════════════════════════════════════
+function buildSymStats(trades) {
+  symStats = {};
+  trades.forEach(t => {
+    if (!symStats[t.symbol]) symStats[t.symbol] = {
+      profit:0, count:0, wins:0, losses:0,
+      totalWin:0, totalLoss:0, trades:[],
+      buyProfit:0, buyCount:0, sellProfit:0, sellCount:0,
+      totalDuration:0, entryAcc:0, exitAcc:0,
+      maxWin:-Infinity, maxLoss:Infinity
+    };
+    const s = symStats[t.symbol];
+    s.profit += t.profit; s.count++; s.trades.push(t);
+    s.totalDuration += t.durationMs;
+    s.entryAcc += t.entryAcc; s.exitAcc += t.exitAcc;
+    if (t.profit > 0) { s.wins++; s.totalWin += t.profit; s.maxWin = Math.max(s.maxWin, t.profit); }
+    else { s.losses++; s.totalLoss += t.profit; s.maxLoss = Math.min(s.maxLoss, t.profit); }
+    if (t.action === 'Buy') { s.buyProfit += t.profit; s.buyCount++; }
+    else { s.sellProfit += t.profit; s.sellCount++; }
+  });
+  Object.values(symStats).forEach(s => {
+    s.wr = s.count ? s.wins / s.count * 100 : 0;
+    s.avgWin = s.wins ? s.totalWin / s.wins : 0;
+    s.avgLoss = s.losses ? s.totalLoss / s.losses : 0;
+    s.avg = s.count ? s.profit / s.count : 0;
+    s.pf = s.totalLoss !== 0 ? Math.abs(s.totalWin / s.totalLoss) : 0;
+    s.avgDuration = s.count ? s.totalDuration / s.count : 0;
+    s.avgEntry = s.count ? s.entryAcc / s.count : 0;
+    s.avgExit = s.count ? s.exitAcc / s.count : 0;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN RENDER
+// ═══════════════════════════════════════════════════════════════════
+function renderMain(trades) {
+  const wins = trades.filter(t => t.profit > 0);
+  const losses = trades.filter(t => t.profit < 0);
+  const totalProfit = trades.reduce((s, t) => s + t.profit, 0);
+  const totalWins = wins.reduce((s, t) => s + t.profit, 0);
+  const totalLoss = losses.reduce((s, t) => s + t.profit, 0);
+  const wr = trades.length ? wins.length / trades.length * 100 : 0;
+  const pf = totalLoss !== 0 ? Math.abs(totalWins / totalLoss) : 0;
+  const avgWin = wins.length ? totalWins / wins.length : 0;
+  const avgLoss = losses.length ? totalLoss / losses.length : 0;
+  const rr = avgLoss !== 0 ? Math.abs(avgWin / avgLoss) : 0;
+  const totalComm = trades.reduce((s, t) => s + t.comm, 0);
+  const totalSwap = trades.reduce((s, t) => s + t.swap, 0);
+  const avgEntry = trades.reduce((s, t) => s + t.entryAcc, 0) / trades.length;
+  const avgExit = trades.reduce((s, t) => s + t.exitAcc, 0) / trades.length;
+
+  // Consecutive streaks
+  let curWS = 0, curLS = 0, maxWS = 0, maxLS = 0;
+  trades.forEach(t => {
+    if (t.profit > 0) { curWS++; curLS = 0; maxWS = Math.max(maxWS, curWS); }
+    else { curLS++; curWS = 0; maxLS = Math.max(maxLS, curLS); }
+  });
+
+  // Drawdown
+  let peak = 0, maxDD = 0, runningEq = 0;
+  trades.forEach(t => {
+    runningEq += t.profit;
+    if (runningEq > peak) peak = runningEq;
+    const dd = peak - runningEq;
+    if (dd > maxDD) maxDD = dd;
+  });
+
+  // Expectancy
+  const expectancy = (wr/100) * avgWin + (1 - wr/100) * avgLoss;
+
+  // Meta
+  const dStart = trades[0].dt, dEnd = trades[trades.length-1].dt;
+  const fmtD = d => d.toLocaleDateString('lt-LT', {year:'2-digit',month:'2-digit',day:'2-digit'});
+  document.getElementById('metaLine').textContent = `${fmtD(dStart)} → ${fmtD(dEnd)} · ${trades.length} sandorių`;
+
+  // Stats grids
+  document.getElementById('statsGrid1').innerHTML = `
+    <div class="stat g"><div class="s-label">Bendras pelnas</div><div class="s-val g">${fE(totalProfit)}</div><div class="s-sub">Max: ${fE(Math.max(...wins.map(t=>t.profit)))}</div></div>
+    <div class="stat b"><div class="s-label">Win Rate</div><div class="s-val b">${wr.toFixed(1)}%</div><div class="s-sub">${wins.length} / ${losses.length}</div></div>
+    <div class="stat y"><div class="s-label">Pelno faktorius</div><div class="s-val y">${pf.toFixed(2)}</div><div class="s-sub">RR = 1:${rr.toFixed(2)}</div></div>
+    <div class="stat ${expectancy>=0?'g':'r'}"><div class="s-label">Laukiamas pelnas</div><div class="s-val ${expectancy>=0?'g':'r'}">${fE(expectancy)}</div><div class="s-sub">per sandorį</div></div>
+  `;
+  document.getElementById('statsGrid2').innerHTML = `
+    <div class="stat g"><div class="s-label">Vid. laimėjimas</div><div class="s-val g">${fE(avgWin)}</div><div class="s-sub">iš ${wins.length}</div></div>
+    <div class="stat r"><div class="s-label">Vid. pralaimėjimas</div><div class="s-val r">${fE(avgLoss)}</div><div class="s-sub">iš ${losses.length}</div></div>
+    <div class="stat r"><div class="s-label">Max drawdown</div><div class="s-val r">-${maxDD.toFixed(0)}€</div><div class="s-sub">nuo piko</div></div>
+    <div class="stat w"><div class="s-label">Sandoriai</div><div class="s-val w">${trades.length}</div><div class="s-sub">${Object.keys(symStats).length} poros</div></div>
+  `;
+
+  // Accuracy bars
+  document.getElementById('entryAcc').textContent = avgEntry.toFixed(1) + '%';
+  document.getElementById('exitAcc').textContent = avgExit.toFixed(1) + '%';
+  document.getElementById('entryBar').style.width = avgEntry + '%';
+  document.getElementById('exitBar').style.width = avgExit + '%';
+
+  // Details
+  document.getElementById('detailRows').innerHTML = `
+    <div class="i-row"><span class="i-key">Iš viso pelno</span><span style="color:var(--green)">${fE(totalWins)}</span></div>
+    <div class="i-row"><span class="i-key">Iš viso nuostolių</span><span style="color:var(--red)">${fE(totalLoss)}</span></div>
+    <div class="i-row"><span class="i-key">Komisai</span><span style="color:var(--red)">${fE(totalComm)}</span></div>
+    <div class="i-row"><span class="i-key">Swap</span><span style="color:var(--red)">${fE(totalSwap)}</span></div>
+    <div class="i-row"><span class="i-key">Max laimėjimas</span><span style="color:var(--green)">${fE(Math.max(...wins.map(t=>t.profit)))}</span></div>
+    <div class="i-row"><span class="i-key">Max pralaimėjimas</span><span style="color:var(--red)">${fE(Math.min(...losses.map(t=>t.profit)))}</span></div>
+    <div class="i-row"><span class="i-key">Max laimėjimų serija</span><span style="color:var(--green)">${maxWS}</span></div>
+    <div class="i-row"><span class="i-key">Max pralaimėjimų serija</span><span style="color:var(--red)">${maxLS}</span></div>
+  `;
+
+  // W/L boxes
+  document.getElementById('wlBoxes').innerHTML = `
+    <div class="wl-box"><div class="wl-n" style="color:var(--green)">${wins.length}</div><div class="wl-l">Laimėta (${wr.toFixed(0)}%)</div></div>
+    <div class="wl-box"><div class="wl-n" style="color:var(--red)">${losses.length}</div><div class="wl-l">Prarasta (${(100-wr).toFixed(0)}%)</div></div>
+  `;
+
+  // Monthly
+  const monthly = {};
+  trades.forEach(t => {
+    const k = t.dt.getFullYear() + '-' + String(t.dt.getMonth()+1).padStart(2,'0');
+    if (!monthly[k]) monthly[k] = {profit:0,wins:0,losses:0,count:0};
+    monthly[k].profit += t.profit; monthly[k].count++;
+    if (t.profit > 0) monthly[k].wins++; else monthly[k].losses++;
+  });
+  const mKeys = Object.keys(monthly).sort();
+  const mNames = {'01':'Sau','02':'Vas','03':'Kov','04':'Bal','05':'Geg','06':'Bir','07':'Lie','08':'Rgp','09':'Rgs','10':'Spa','11':'Lap','12':'Gru'};
+  const mDiv = document.getElementById('monthBars');
+  mDiv.innerHTML = '';
+  const mMax = Math.max(...Object.values(monthly).map(m => Math.abs(m.profit)));
+  mKeys.forEach(k => {
+    const v = monthly[k]; const [yr, mo] = k.split('-');
+    const name = (mNames[mo]||mo) + ' ' + yr.slice(2);
+    const pct = mMax ? Math.abs(v.profit)/mMax*100 : 0;
+    const pos = v.profit >= 0;
+    mDiv.innerHTML += `<div class="m-row"><span class="m-name">${name}</span><div class="m-track"><div class="m-fill" style="width:${pct}%;background:${pos?'var(--green)':'var(--red)'};${pos?'left:0':'right:0'}"></div></div><span class="m-val" style="color:${pos?'var(--green)':'var(--red)'}">${pos?'+':''}${v.profit.toFixed(0)}€</span></div>`;
+  });
+
+  // Month table
+  let mtHtml = '';
+  mKeys.forEach(k => {
+    const v = monthly[k]; const [yr, mo] = k.split('-');
+    const name = (mNames[mo]||mo) + ' ' + yr.slice(2);
+    const wr2 = v.count ? (v.wins/v.count*100).toFixed(0) : 0;
+    const pos = v.profit >= 0;
+    mtHtml += `<div class="i-row"><span class="i-key">${name}</span><span style="font-size:.6rem;color:var(--muted)">${v.count} · ${wr2}%WR</span><span style="color:${pos?'var(--green)':'var(--red)'};">${pos?'+':''}${v.profit.toFixed(2)}€</span></div>`;
+  });
+  document.getElementById('monthTable').innerHTML = mtHtml;
+
+  buildMainCharts(trades, monthly, mKeys, mNames, avgWin, avgLoss, wr);
+  buildTimeCharts(trades);
+  buildRiskSection(trades, maxDD, maxWS, maxLS, expectancy);
+  renderPairsList();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN CHARTS
+// ═══════════════════════════════════════════════════════════════════
+function buildMainCharts(trades, monthly, mKeys, mNames, avgWin, avgLoss, wr) {
+  const tt = {backgroundColor:'#0a1628',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,bodyColor:'#f0f1f5',bodyFont:{family:'DM Mono',size:11},titleColor:'#5a6070',titleFont:{family:'DM Mono',size:10}};
+
+  // Equity
+  destroyChart('equity');
+  const dailyEq = {}, ddArr = [];
+  let run = 0, peak = 0;
+  trades.forEach(t => {
+    const dk = t.dt.toISOString().slice(0,10);
+    run += t.profit;
+    if (run > peak) peak = run;
+    dailyEq[dk] = run;
+    ddArr.push(peak - run);
+  });
+  const eqDates = Object.keys(dailyEq).sort();
+  const eqVals = eqDates.map(d => dailyEq[d]);
+  const eqCtx = document.getElementById('equityChart').getContext('2d');
+  const eqGrad = eqCtx.createLinearGradient(0,0,0,200);
+  eqGrad.addColorStop(0,'rgba(59,130,246,0.25)'); eqGrad.addColorStop(1,'rgba(59,130,246,0)');
+  charts.equity = new Chart(eqCtx, {type:'line',data:{labels:eqDates.map(d=>d.slice(5)),datasets:[{data:eqVals,borderWidth:2,pointRadius:0,fill:true,backgroundColor:eqGrad,tension:0.3,segment:{borderColor:ctx=>ctx.p1.parsed.y>=0?'#00d4a0':'#f43f5e'}}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)+' EUR'}}},scales:{x:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},maxTicksLimit:7,maxRotation:0}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+
+  // Drawdown
+  destroyChart('dd');
+  const ddCtx = document.getElementById('ddChart').getContext('2d');
+  const ddGrad = ddCtx.createLinearGradient(0,0,0,200);
+  ddGrad.addColorStop(0,'rgba(244,63,94,0.3)'); ddGrad.addColorStop(1,'rgba(244,63,94,0)');
+  charts.dd = new Chart(ddCtx, {type:'line',data:{labels:trades.map((_,i)=>i+1),datasets:[{data:ddArr.map(v=>-v),borderColor:'#ff3d5a',borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:ddGrad,tension:0.2}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>ctx.raw.toFixed(2)+'€'}}},scales:{x:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},maxTicksLimit:6}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>v+'€'}}}}});
+
+  // Symbols
+  const symSorted = Object.entries(symStats).sort((a,b)=>b[1].profit-a[1].profit);
+  destroyChart('sym');
+  charts.sym = new Chart(document.getElementById('symChart'),{type:'bar',data:{labels:symSorted.map(s=>s[0]),datasets:[{data:symSorted.map(s=>s[1].profit),backgroundColor:symSorted.map(s=>s[1].profit>=0?'rgba(0,229,160,0.8)':'rgba(255,61,90,0.8)'),borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{title:ctx=>ctx[0].label,label:ctx=>{const s=symStats[ctx.label];return[`  P&L: ${(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)}€`,`  ${s.count} sandorių  WR: ${s.wr.toFixed(0)}%`];}}}},scales:{x:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}},y:{grid:{display:false},ticks:{color:'#d8eaff',font:{size:8}}}}}});
+
+  // Win rate
+  const wrSorted = Object.entries(symStats).sort((a,b)=>b[1].count-a[1].count).slice(0,16);
+  destroyChart('wr');
+  charts.wr = new Chart(document.getElementById('wrChart'),{type:'bar',data:{labels:wrSorted.map(s=>s[0]),datasets:[{data:wrSorted.map(s=>+s[1].wr.toFixed(1)),backgroundColor:wrSorted.map(s=>s[1].wr>=55?'rgba(0,229,160,0.85)':s[1].wr>=35?'rgba(96,165,250,0.85)':'rgba(255,61,90,0.8)'),borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>`  ${ctx.raw}%  ·  ${symStats[ctx.label].count} sandorių`}}},scales:{x:{max:100,grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#d8eaff',font:{size:8}}}}}});
+
+  // Pie
+  destroyChart('pie');
+  const wins = trades.filter(t=>t.profit>0).length;
+  charts.pie = new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:['Laimėta','Prarasta'],datasets:[{data:[wins,trades.length-wins],backgroundColor:['rgba(0,229,160,0.85)','rgba(255,61,90,0.8)'],borderColor:'#06101f',borderWidth:3,hoverOffset:4}]},options:{cutout:'65%',plugins:{legend:{display:true,position:'bottom',labels:{color:'#3d5a80',font:{family:'JetBrains Mono',size:10},padding:14,boxWidth:10}},tooltip:{...tt}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TIME ANALYSIS CHARTS
+// ═══════════════════════════════════════════════════════════════════
+function buildTimeCharts(trades) {
+  const tt = {backgroundColor:'#0a1628',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,bodyColor:'#f0f1f5',bodyFont:{family:'DM Mono',size:11},titleColor:'#5a6070'};
+  const days = ['Sek','Pir','Ant','Tre','Ket','Pen','Šeš'];
+  const dowP = Array(7).fill(0), dowC = Array(7).fill(0);
+  const hourP = Array(24).fill(0), hourC = Array(24).fill(0);
+  trades.forEach(t => {
+    const d = t.dt.getDay(), h = t.dt.getHours();
+    dowP[d] += t.profit; dowC[d]++;
+    hourP[h] += t.profit; hourC[h]++;
+  });
+
+  destroyChart('dow');
+  charts.dow = new Chart(document.getElementById('dowChart'),{type:'bar',data:{labels:days,datasets:[{data:dowP.map(v=>+v.toFixed(2)),backgroundColor:dowP.map(v=>v>=0?'rgba(0,229,160,0.8)':'rgba(255,61,90,0.8)'),borderRadius:5,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>`${(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)}€  ·  ${dowC[ctx.dataIndex]} sand.`}}},scales:{x:{grid:{display:false},ticks:{color:'#3d5a80',font:{size:10}}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+
+  destroyChart('dowCount');
+  charts.dowCount = new Chart(document.getElementById('dowCountChart'),{type:'bar',data:{labels:days,datasets:[{data:dowC,backgroundColor:'rgba(96,165,250,0.7)',borderRadius:5,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>`${ctx.raw} sandoriai`}}},scales:{x:{grid:{display:false},ticks:{color:'#3d5a80',font:{size:10}}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8}}}}}});
+
+  destroyChart('hour');
+  charts.hour = new Chart(document.getElementById('hourChart'),{type:'bar',data:{labels:Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00'),datasets:[{data:hourP.map(v=>+v.toFixed(2)),backgroundColor:hourP.map(v=>v>=0?'rgba(0,229,160,0.75)':'rgba(255,61,90,0.75)'),borderRadius:3,borderSkipped:false}]},options:{responsive:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>`${(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)}€  ·  ${hourC[ctx.dataIndex]} sand.`}}},scales:{x:{grid:{display:false},ticks:{color:'#3d5a80',font:{size:8},maxRotation:0}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RISK SECTION
+// ═══════════════════════════════════════════════════════════════════
+function buildRiskSection(trades, maxDD, maxWS, maxLS, expectancy) {
+  const tt = {backgroundColor:'#0a1628',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,bodyColor:'#f0f1f5',bodyFont:{family:'DM Mono',size:11}};
+  const wins = trades.filter(t=>t.profit>0), losses = trades.filter(t=>t.profit<0);
+  const avgWin = wins.length ? wins.reduce((s,t)=>s+t.profit,0)/wins.length : 0;
+  const avgLoss = losses.length ? losses.reduce((s,t)=>s+t.profit,0)/losses.length : 0;
+  const wr = trades.length ? wins.length/trades.length : 0;
+  const kellyRaw = wr - (1-wr)/Math.abs(avgLoss/avgWin||1);
+  const kelly = Math.max(0, Math.min(100, kellyRaw*100));
+
+  document.getElementById('riskStats').innerHTML = `
+    <div class="stat r"><div class="s-label">Max Drawdown</div><div class="s-val r">-${maxDD.toFixed(0)}€</div><div class="s-sub">nuo piko</div></div>
+    <div class="stat ${expectancy>=0?'g':'r'}"><div class="s-label">Laukiamas pelnas</div><div class="s-val ${expectancy>=0?'g':'r'}">${fE(expectancy)}</div><div class="s-sub">per sandorį</div></div>
+    <div class="stat y"><div class="s-label">Kelly %</div><div class="s-val y">${kelly.toFixed(1)}%</div><div class="s-sub">opt. pozicijos dydis</div></div>
+    <div class="stat o"><div class="s-label">Sharpe (approx)</div><div class="s-val o">${calcSharpe(trades).toFixed(2)}</div><div class="s-sub">grąža / rizika</div></div>
+  `;
+
+  document.getElementById('streakInfo').innerHTML = `
+    <div class="i-row"><span class="i-key">Max laimėjimų iš eilės</span><span style="color:var(--green);font-family:'Syne',sans-serif;font-weight:700">${maxWS}</span></div>
+    <div class="i-row"><span class="i-key">Max pralaimėjimų iš eilės</span><span style="color:var(--red);font-family:'Syne',sans-serif;font-weight:700">${maxLS}</span></div>
+    <div class="i-row"><span class="i-key">Dabartinė serija</span><span style="color:${currentStreak(trades)>=0?'var(--green)':'var(--red)'};font-family:'Syne',sans-serif;font-weight:700">${currentStreak(trades)}</span></div>
+  `;
+
+  // Distribution histogram
+  const bins = Array(20).fill(0);
+  const minP = Math.min(...trades.map(t=>t.profit));
+  const maxP = Math.max(...trades.map(t=>t.profit));
+  const range = maxP - minP || 1;
+  trades.forEach(t => {
+    const idx = Math.min(19, Math.floor((t.profit-minP)/range*20));
+    bins[idx]++;
+  });
+  const binLabels = Array.from({length:20},(_,i)=>fE(minP + range*i/20));
+  destroyChart('dist');
+  charts.dist = new Chart(document.getElementById('distChart'),{type:'bar',data:{labels:binLabels,datasets:[{data:bins,backgroundColor:binLabels.map(l=>l.startsWith('-')?'rgba(255,61,90,0.7)':'rgba(0,229,160,0.7)'),borderRadius:2,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt}},scales:{x:{grid:{display:false},ticks:{color:'#5a6070',font:{size:7},maxTicksLimit:5,maxRotation:0}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8}}}}}});
+
+  // Duration vs P&L scatter
+  const durData = trades.filter(t=>t.durationMs>0).map(t=>({x:+(t.durationMs/3600000).toFixed(1),y:+t.profit.toFixed(2)}));
+  destroyChart('duration');
+  charts.duration = new Chart(document.getElementById('durationChart'),{type:'scatter',data:{datasets:[{data:durData,backgroundColor:durData.map(d=>d.y>=0?'rgba(0,229,160,0.6)':'rgba(255,61,90,0.6)'),pointRadius:3,pointHoverRadius:5}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>`${ctx.raw.x}h → ${(ctx.raw.y>=0?'+':'')+ctx.raw.y}€`}}},scales:{x:{grid:{color:'rgba(59,130,246,0.08)'},title:{display:true,text:'Trukmė (val)',color:'#3d5a80',font:{size:9}},ticks:{color:'#3d5a80',font:{size:8}}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+
+  // Buy vs Sell
+  let buyW=0,buyL=0,buyP=0,sellW=0,sellL=0,sellP=0;
+  trades.forEach(t=>{
+    if(t.action==='Buy'){buyP+=t.profit;if(t.profit>0)buyW++;else buyL++;}
+    else{sellP+=t.profit;if(t.profit>0)sellW++;else sellL++;}
+  });
+  destroyChart('bs');
+  charts.bs = new Chart(document.getElementById('bsChart'),{type:'bar',data:{labels:['Buy','Sell'],datasets:[{label:'Pelnas',data:[+buyP.toFixed(2),+sellP.toFixed(2)],backgroundColor:['rgba(96,165,250,0.8)','rgba(192,132,252,0.8)'],borderRadius:6,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>{const isB=ctx.label==='Buy';const w=isB?buyW:sellW;const l=isB?buyL:sellL;return[`  P&L: ${(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)}€`,`  WR: ${(w/(w+l)*100).toFixed(0)}%  (${w+l} sand.)`];}}}},scales:{x:{grid:{display:false},ticks:{color:'#d8eaff',font:{size:11}}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+}
+
+function calcSharpe(trades) {
+  if (trades.length < 2) return 0;
+  const mean = trades.reduce((s,t)=>s+t.profit,0)/trades.length;
+  const std = Math.sqrt(trades.reduce((s,t)=>s+Math.pow(t.profit-mean,2),0)/(trades.length-1));
+  return std ? mean/std*Math.sqrt(252) : 0;
+}
+
+function currentStreak(trades) {
+  if (!trades.length) return 0;
+  const last = trades[trades.length-1];
+  const sign = last.profit > 0 ? 1 : -1;
+  let count = 0;
+  for (let i = trades.length-1; i >= 0; i--) {
+    if ((trades[i].profit > 0 ? 1 : -1) === sign) count++;
+    else break;
+  }
+  return sign * count;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PAIRS LIST
+// ═══════════════════════════════════════════════════════════════════
+function renderPairsList() {
+  const sorted = Object.entries(symStats).sort((a,b) => {
+    if (currentSort === 'profit') return b[1].profit - a[1].profit;
+    if (currentSort === 'wr') return b[1].wr - a[1].wr;
+    if (currentSort === 'count') return b[1].count - a[1].count;
+    if (currentSort === 'avg') return b[1].avg - a[1].avg;
+    return 0;
+  });
+  let html = '';
+  sorted.forEach(([sym, s]) => {
+    const pos = s.profit >= 0;
+    const pc = (s.profit >= 0 ? 'var(--green)' : 'var(--red)');
+    html += `<div class="pair-card" onclick="openPair('${sym}')">
+      <div class="pair-top">
+        <span class="pair-name">${sym}</span>
+        <div style="display:flex;align-items:center">
+          <span class="pair-profit" style="color:${pc}">${fE(s.profit)}</span>
+          <span class="pair-arrow">›</span>
+        </div>
+      </div>
+      <div class="pair-row">
+        <span>${s.count} sandorių</span>
+        <span>WR: <b style="color:${s.wr>=50?'var(--green)':s.wr>=35?'var(--blue)':'var(--red)'}">${s.wr.toFixed(0)}%</b></span>
+        <span>Vid: <b style="color:${s.avg>=0?'var(--green)':'var(--red)'}">${fE(s.avg)}</b></span>
+        <span>PF: <b style="color:${s.pf>=1?'var(--green)':'var(--red)'}">${s.pf.toFixed(2)}</b></span>
+      </div>
+      <div class="pair-wr-bar"><div class="pair-wr-fill" style="width:${s.wr}%;background:${s.wr>=50?'var(--green)':s.wr>=35?'var(--blue)':'var(--red)'}"></div></div>
+    </div>`;
+  });
+  document.getElementById('pairsList').innerHTML = html;
+}
+
+function sortPairs(by, btn) {
+  currentSort = by;
+  document.querySelectorAll('#sec-pairs .tab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+  renderPairsList();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PAIR DETAIL PAGE
+// ═══════════════════════════════════════════════════════════════════
+function openPair(sym) {
+  const s = symStats[sym];
+  if (!s) return;
+  const trades = s.trades;
+  document.getElementById('pairPageTitle').textContent = sym;
+
+  const tt = {backgroundColor:'#0a1628',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,bodyColor:'#f0f1f5',bodyFont:{family:'DM Mono',size:11},titleColor:'#5a6070'};
+
+  // Equity for this pair
+  let run = 0;
+  const pairEq = trades.map(t => { run += t.profit; return +run.toFixed(2); });
+
+  // Monthly for this pair
+  const mthly = {};
+  trades.forEach(t => {
+    const k = t.dt.getFullYear()+'-'+String(t.dt.getMonth()+1).padStart(2,'0');
+    mthly[k] = (mthly[k]||0) + t.profit;
+  });
+  const mKeys = Object.keys(mthly).sort();
+  const mNames = {'01':'Sau','02':'Vas','03':'Kov','04':'Bal','05':'Geg','06':'Bir','07':'Lie','08':'Rgp','09':'Rgs','10':'Spa','11':'Lap','12':'Gru'};
+
+  const maxWin = s.maxWin === -Infinity ? 0 : s.maxWin;
+  const maxLoss = s.maxLoss === Infinity ? 0 : s.maxLoss;
+
+  // Streak for this pair
+  let curW=0,curL=0,mxW=0,mxL=0;
+  trades.forEach(t=>{ if(t.profit>0){curW++;curL=0;mxW=Math.max(mxW,curW);}else{curL++;curW=0;mxL=Math.max(mxL,curL);} });
+
+  // DOW
+  const days=['Sek','Pir','Ant','Tre','Ket','Pen','Šeš'];
+  const dowP=Array(7).fill(0),dowC=Array(7).fill(0);
+  trades.forEach(t=>{const d=t.dt.getDay();dowP[d]+=t.profit;dowC[d]++;});
+
+  let monthHtml = '';
+  const mMax2 = Math.max(...Object.values(mthly).map(Math.abs));
+  mKeys.forEach(k=>{
+    const v=mthly[k];const[yr,mo]=k.split('-');const name=(mNames[mo]||mo)+' '+yr.slice(2);
+    const pct=mMax2?Math.abs(v)/mMax2*100:0;const pos=v>=0;
+    monthHtml+=`<div class="m-row"><span class="m-name">${name}</span><div class="m-track"><div class="m-fill" style="width:${pct}%;background:${pos?'var(--green)':'var(--red)'};${pos?'left:0':'right:0'}"></div></div><span class="m-val" style="color:${pos?'var(--green)':'var(--red)'}">${pos?'+':''}${v.toFixed(2)}€</span></div>`;
+  });
+
+  const pairPageId = 'pairCharts_' + sym;
+
+  document.getElementById('pairPageBody').innerHTML = `
+    <div class="pair-hero">
+      <div class="ph-sym">${sym}</div>
+      <div class="ph-profit" style="color:${s.profit>=0?'var(--green)':'var(--red)'}">${fE(s.profit)}</div>
+      <div class="ph-sub">${s.count} sandorių · ${s.wins} laimėta · ${s.losses} prarasta</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat b"><div class="s-label">Win Rate</div><div class="s-val b">${s.wr.toFixed(1)}%</div><div class="s-sub">${s.wins}/${s.count}</div></div>
+      <div class="stat y"><div class="s-label">Pelno faktorius</div><div class="s-val y">${s.pf.toFixed(2)}</div><div class="s-sub">${(s.wins&&s.losses)?'RR 1:'+(Math.abs(s.avgWin/s.avgLoss)).toFixed(2):'-'}</div></div>
+      <div class="stat g"><div class="s-label">Vid. laimėjimas</div><div class="s-val g">${fE(s.avgWin)}</div><div class="s-sub">Max: ${fE(maxWin)}</div></div>
+      <div class="stat r"><div class="s-label">Vid. pralaimėjimas</div><div class="s-val r">${fE(s.avgLoss)}</div><div class="s-sub">Min: ${fE(maxLoss)}</div></div>
+      <div class="stat o"><div class="s-label">Vid. trukmė</div><div class="s-val o">${fmtDur(s.avgDuration)}</div><div class="s-sub">vidurkis</div></div>
+      <div class="stat p"><div class="s-label">Vid. sandoris</div><div class="s-val ${s.avg>=0?'g':'r'}" style="font-size:1rem">${fE(s.avg)}</div><div class="s-sub">tikimybė</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">Kapitalas — ${sym}</div>
+      <canvas id="pairEqChart" height="180"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">Pelnas pagal savaitės dieną</div>
+      <canvas id="pairDowChart" height="160"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">Mėnesiniai rezultatai</div>
+      ${monthHtml}
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">Buy vs Sell</div>
+      <canvas id="pairBsChart" height="150"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">Detalė statistika</div>
+      <div class="i-row"><span class="i-key">Iš viso pelno</span><span style="color:var(--green)">${fE(s.totalWin)}</span></div>
+      <div class="i-row"><span class="i-key">Iš viso nuostolių</span><span style="color:var(--red)">${fE(s.totalLoss)}</span></div>
+      <div class="i-row"><span class="i-key">Max laimėjimų serija</span><span style="color:var(--green)">${mxW}</span></div>
+      <div class="i-row"><span class="i-key">Max pralaimėjimų serija</span><span style="color:var(--red)">${mxL}</span></div>
+      <div class="i-row"><span class="i-key">Vid. įėjimo tikslumas</span><span style="color:var(--blue)">${s.avgEntry.toFixed(1)}%</span></div>
+      <div class="i-row"><span class="i-key">Vid. išėjimo tikslumas</span><span style="color:var(--red)">${s.avgExit.toFixed(1)}%</span></div>
+      <div class="i-row"><span class="i-key">Buy sandoriai</span><span>${s.buyCount} (${fE(s.buyProfit)})</span></div>
+      <div class="i-row"><span class="i-key">Sell sandoriai</span><span>${s.sellCount} (${fE(s.sellProfit)})</span></div>
+    </div>
+  `;
+
+  showPage('pagePair');
+
+  // Build pair charts
+  const eqCtx2 = document.getElementById('pairEqChart').getContext('2d');
+  const eqG2 = eqCtx2.createLinearGradient(0,0,0,180);
+  eqG2.addColorStop(0,'rgba(59,130,246,0.25)'); eqG2.addColorStop(1,'rgba(59,130,246,0)');
+  new Chart(eqCtx2,{type:'line',data:{labels:trades.map((_,i)=>i+1),datasets:[{data:pairEq,borderWidth:2,pointRadius:0,fill:true,backgroundColor:eqG2,tension:0.3,segment:{borderColor:ctx=>ctx.p1.parsed.y>=0?'#00d4a0':'#f43f5e'}}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)+' EUR'}}},scales:{x:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},maxTicksLimit:6}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+
+  new Chart(document.getElementById('pairDowChart'),{type:'bar',data:{labels:days,datasets:[{data:dowP.map(v=>+v.toFixed(2)),backgroundColor:dowP.map(v=>v>=0?'rgba(0,229,160,0.8)':'rgba(255,61,90,0.8)'),borderRadius:5,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>`${(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)}€  ·  ${dowC[ctx.dataIndex]} sand.`}}},scales:{x:{grid:{display:false},ticks:{color:'#3d5a80',font:{size:10}}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+
+  new Chart(document.getElementById('pairBsChart'),{type:'bar',data:{labels:['Buy','Sell'],datasets:[{data:[+s.buyProfit.toFixed(2),+s.sellProfit.toFixed(2)],backgroundColor:['rgba(96,165,250,0.8)','rgba(192,132,252,0.8)'],borderRadius:6,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>{const iB=ctx.label==='Buy';return[`  P&L: ${(ctx.raw>=0?'+':'')+ctx.raw.toFixed(2)}€`,`  ${iB?s.buyCount:s.sellCount} sandoriai`];}}}},scales:{x:{grid:{display:false},ticks:{color:'#d8eaff',font:{size:12}}},y:{grid:{color:'rgba(59,130,246,0.08)'},ticks:{color:'#3d5a80',font:{size:8},callback:v=>(v>=0?'+':'')+v+'€'}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function fE(v) { return (v>=0?'+':'') + v.toFixed(2) + '€'; }
+function fmtDur(ms) {
+  if (!ms) return '—';
+  const h = Math.floor(ms/3600000);
+  if (h < 24) return h + 'v';
+  return Math.floor(h/24) + 'd ' + (h%24) + 'v';
+}
+function destroyChart(key) { if(charts[key]){charts[key].destroy();charts[key]=null;} }
+
+function switchTab(name, btn, group) {
+  document.querySelectorAll(`[data-group="${group}"]`).forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tabs .tab').forEach(t=>{
+    if(t.getAttribute('onclick')&&t.getAttribute('onclick').includes(`'${name}'`)&&t.getAttribute('onclick').includes(group)) t.classList.add('on');
+    else if(t.getAttribute('onclick')&&t.getAttribute('onclick').includes(group)) t.classList.remove('on');
+  });
+  document.getElementById('p-'+name).classList.add('on');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DEMO DATA
+// ═══════════════════════════════════════════════════════════════════
+function loadDemo() {
+  showSpinner();
+  setTimeout(() => {
+    const syms = ['GBPAUD','EURAUD','AUDCHF','GBPNZD','NZDCAD','EURUSD','GBPJPY','AUDJPY','EURCAD','AUDCAD','EURGBP','CADJPY','CHFJPY','NZDCHF','CADCHF'];
+    const trades = [];
+    let dt = new Date('2025-11-01T09:00:00');
+    for (let i = 0; i < 400; i++) {
+      dt = new Date(dt.getTime() + Math.random()*172800000 + 3600000);
+      const sym = syms[Math.floor(Math.random()*syms.length)];
+      const win = Math.random() > 0.6;
+      const profit = win ? +(Math.random()*18+2).toFixed(2) : -(Math.random()*8+1).toFixed(2);
+      const dur = Math.random()*86400000*3 + 3600000;
+      const openDt = new Date(dt.getTime() - dur);
+      trades.push({ symbol:sym, action:Math.random()>0.5?'Buy':'Sell', profit, pips:profit*10, gain:profit/200*100,
+        entryAcc:+(Math.random()*40+30).toFixed(1), exitAcc:+(Math.random()*40+20).toFixed(1),
+        swap:-(Math.random()*0.5).toFixed(2), comm:-(Math.random()*0.1).toFixed(2),
+        lots:0.01, maxPips:Math.abs(profit)*12, minPips:-Math.abs(profit)*5,
+        dt:new Date(dt), openDt, durationMs:dur });
+    }
+    trades.sort((a,b)=>a.dt-b.dt);
+    allTrades = trades;
+    buildSymStats(trades);
+    renderMain(trades);
+    hideSpinner();
+    document.getElementById('uploadScreen').style.display = 'none';
+    showPage('pageMain');
+    navTo('sec-overview');
+  }, 100);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// NEWS & RATES
+// ═══════════════════════════════════════════════════════════════════
+
+// Auto-refresh every 60 minutes
+let newsLoaded = false;
+setInterval(() => { if(newsLoaded) loadNewsSection(); }, 3600000);
+
+async function loadNewsSection() {
+  loadRates();
+  loadNews();
+}
+
+// ── WORLD NEWS ────────────────────────────────────────────────────
+// Google News RSS is the most reliable — no API key, always works
+// We use 3 different CORS proxies as fallback
+
+const GNEWS_URL = 'https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en';
+
+// CORS proxy list — tries each until success
+const CORS_PROXIES = [
+  u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+  u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+  u => `https://thingproxy.freeboard.io/fetch/${encodeURIComponent(u)}`,
+];
+
+async function loadNews() {
+  const box = document.getElementById('newsContainer');
+  box.innerHTML = '<div class="n-loading"><div class="n-spin"></div>Kraunamos naujienos...</div>';
+
+  // --- Strategy 1: rss2json with Google News ---
+  try {
+    const api = 'https://api.rss2json.com/v1/api.json?count=8&rss_url=' + encodeURIComponent(GNEWS_URL);
+    const res = await fetchWithTimeout(api, 9000);
+    const data = await res.json();
+    if (data.status === 'ok' && data.items?.length) {
+      renderNews(data.items, 'Google News');
+      markLoaded('Google News');
+      return;
+    }
+  } catch(e) {}
+
+  // --- Strategy 2: CORS proxies + manual XML parse ---
+  for (const makeUrl of CORS_PROXIES) {
+    try {
+      const proxyUrl = makeUrl(GNEWS_URL);
+      const res = await fetchWithTimeout(proxyUrl, 9000);
+      if (!res.ok) continue;
+
+      let xmlText = '';
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('json')) {
+        // allorigins wraps in {contents: "..."}
+        const j = await res.json();
+        xmlText = j.contents || j.data || '';
+      } else {
+        xmlText = await res.text();
+      }
+
+      if (!xmlText || xmlText.length < 100) continue;
+      const items = parseRSS(xmlText);
+      if (items.length >= 3) {
+        renderNews(items, 'Google News');
+        markLoaded('Google News');
+        return;
+      }
+    } catch(e) {}
+  }
+
+  // --- Strategy 3: rss2json with BBC as last resort ---
+  try {
+    const bbc = 'https://feeds.bbci.co.uk/news/world/rss.xml';
+    const api = 'https://api.rss2json.com/v1/api.json?count=8&rss_url=' + encodeURIComponent(bbc);
+    const res = await fetchWithTimeout(api, 9000);
+    const data = await res.json();
+    if (data.status === 'ok' && data.items?.length) {
+      renderNews(data.items, 'BBC News');
+      markLoaded('BBC News');
+      return;
+    }
+  } catch(e) {}
+
+  box.innerHTML = `<div class="n-error">
+    ⚠️ Nepavyko įkelti naujienų<br>
+    <span style="font-size:.6rem;opacity:.7;display:block;margin-top:6px">
+      Internetas veikia? Bandykite ↻ Atnaujinti
+    </span>
+  </div>`;
+}
+
+function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { signal: ctrl.signal });
+}
+
+function markLoaded(srcName) {
+  newsLoaded = true;
+  const now = new Date();
+  const ts = document.getElementById('newsTs');
+  if (ts) ts.textContent = 'Atnaujinta ' +
+    now.toLocaleTimeString('lt-LT', {hour:'2-digit', minute:'2-digit'}) + ' · ' + srcName;
+}
+
+// Parse RSS/Atom XML → array of items
+function parseRSS(xmlText) {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, 'text/xml');
+    const nodes = Array.from(doc.querySelectorAll('item, entry')).slice(0, 8);
+    return nodes.map(el => {
+      const txt  = tag => el.querySelector(tag)?.textContent?.trim() || '';
+      const attr = (tag, a) => el.querySelector(tag)?.getAttribute(a) || '';
+      // Image: try media:thumbnail, media:content, enclosure, or from description
+      const img = attr('thumbnail', 'url') ||
+                  attr('[medium="image"]', 'url') ||
+                  attr('content[type^="image"]', 'url') ||
+                  attr('enclosure[type^="image"]', 'url') ||
+                  extractImg(txt('description') + txt('content'));
+      return {
+        title:       txt('title').replace(/<[^>]+>/g,''),
+        link:        txt('link') || attr('link[rel="alternate"]','href') || attr('link','href'),
+        description: (txt('description') || txt('summary')).replace(/<[^>]+>/g,''),
+        pubDate:     txt('pubDate') || txt('published') || txt('updated'),
+        thumbnail:   img,
+        author:      txt('creator') || txt('author') || txt('name') || '',
+      };
+    }).filter(i => i.title && i.link);
+  } catch(e) { return []; }
+}
+
+function renderNews(items, sourceName) {
+  const box = document.getElementById('newsContainer');
+  if (!items?.length) { box.innerHTML = '<div class="n-empty">Naujienų nerasta</div>'; return; }
+
+  box.innerHTML = items.slice(0, 6).map(item => {
+    const title = clean(item.title || '');
+    const desc  = clean(item.description || '').replace(/<[^>]+>/g,'').slice(0, 180);
+    const img   = item.thumbnail || '';
+    const date  = item.pubDate ? relTime(new Date(item.pubDate)) : '';
+    const link  = item.link || '#';
+    const src   = item.author || sourceName;
+
+    const imgBlock = img
+      ? `<img class="news-img" src="${img}" loading="lazy" onerror="this.style.display='none'">`
+      : `<div class="news-no-img">🌍</div>`;
+
+    return `<div class="news-card" onclick="window.open(${JSON.stringify(link)},'_blank')">
+      ${imgBlock}
+      <div class="news-body">
+        <div class="news-source-row">
+          <span class="news-source">${esc(src)}</span>
+          <span class="news-date">${date}</span>
+        </div>
+        <div class="news-title">${esc(title)}</div>
+        ${desc ? `<div class="news-desc">${esc(desc)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('')
+}
+// ── HELPERS ───────────────────────────────────────────────────────
+function clean(s) { return s.replace(/<!\[CDATA\[|\]\]>/g,'').trim(); }
+function esc(s)   { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function extractImg(html) {
+  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return m ? m[1] : '';
+}
+function relTime(d) {
+  const min = Math.floor((Date.now()-d)/60000);
+  if (min < 1)    return 'ką tik';
+  if (min < 60)   return `prieš ${min} min`;
+  if (min < 1440) return `prieš ${Math.floor(min/60)} val`;
+  return d.toLocaleDateString('lt-LT',{month:'short',day:'numeric'});
+}
+
+// News tab trigger is handled inside navTo()
+
+</script>
+</body>
+</html>
